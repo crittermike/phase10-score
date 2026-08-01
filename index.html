@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0f172a">
+<title>Phase 10 Score</title>
+<style>
+:root{
+  --bg:#0f172a; --panel:#1e293b; --panel2:#273549; --line:#334155;
+  --txt:#e2e8f0; --muted:#94a3b8; --accent:#a78bfa; --accent2:#8b5cf6;
+  --good:#4ade80; --bad:#f87171; --gold:#fbbf24;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0}
+body{
+  background:var(--bg);color:var(--txt);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  font-size:16px;line-height:1.4;
+  padding-bottom:env(safe-area-inset-bottom);
+  -webkit-text-size-adjust:100%;
+}
+.app{max-width:600px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+@media (orientation:landscape){.app{max-width:none;width:100%}.modal{max-width:none}}
+header{
+  padding:12px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding-top:calc(12px + env(safe-area-inset-top));
+}
+header h1{font-size:18px;margin:0;font-weight:700;letter-spacing:.3px;display:flex;align-items:center;gap:6px}
+header h1 .dot{color:var(--gold)}
+.hbtns{display:flex;gap:6px}
+button{font-family:inherit;cursor:pointer;border:none;border-radius:10px;font-size:15px}
+.icon-btn{background:var(--panel2);color:var(--txt);padding:8px 12px;font-size:14px;font-weight:600;border:1px solid var(--line)}
+.icon-btn:active{background:var(--line)}
+main{flex:1;padding:14px;display:flex;flex-direction:column;gap:14px}
+
+.round-banner{
+  background:linear-gradient(135deg,var(--accent2),#6366f1);
+  border-radius:14px;padding:14px 16px;color:#fff;
+  box-shadow:0 4px 16px rgba(139,92,246,.25);
+}
+.round-banner .rnum{font-size:13px;opacity:.85;font-weight:600;text-transform:uppercase;letter-spacing:1px}
+.round-banner .rcontract{font-size:20px;font-weight:800;margin-top:2px;line-height:1.2}
+
+/* Player cards */
+.pcards{display:flex;flex-direction:column;gap:8px}
+.pcard{
+  background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  padding:11px 13px;display:flex;align-items:center;gap:10px;
+}
+.pcard.lead{border-color:var(--gold)}
+.pcard .rank{width:22px;color:var(--muted);font-size:13px;font-weight:700;text-align:center;flex:none}
+.pcard .info{flex:1;min-width:0}
+.pcard .nm{font-weight:700;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard .ph{font-size:12.5px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcard .pts{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;flex:none}
+.pcard .pts small{display:block;font-size:10px;color:var(--muted);font-weight:600;text-align:right;letter-spacing:.5px}
+.badge{display:inline-block;background:var(--accent2);color:#fff;font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px;margin-right:6px;vertical-align:1px}
+.badge.done{background:var(--good);color:#052e16}
+
+/* history table */
+.board{background:var(--panel);border-radius:14px;overflow:hidden;border:1px solid var(--line)}
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th,td{padding:9px 4px;text-align:center;font-variant-numeric:tabular-nums;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+th.rlabel,td.rlabel{width:16%;text-align:left;padding-left:12px}
+thead th{background:var(--panel2);font-size:13px;color:var(--muted);font-weight:600}
+thead th.pname{color:var(--txt);font-weight:700}
+tbody td{border-top:1px solid var(--line)}
+tbody td .mk{font-size:10px;display:block;color:var(--muted);font-weight:700}
+tbody td .mk.y{color:var(--good)}
+tbody td .mk.n{color:var(--bad)}
+table.p5 th,table.p5 td{padding:9px 2px;font-size:13px}
+table.p6 th,table.p6 td{padding:9px 1px;font-size:12px}
+
+.empty{color:var(--muted);text-align:center;padding:26px 10px}
+.primary{
+  background:var(--accent);color:#1e1035;font-weight:800;padding:15px;
+  border-radius:12px;font-size:16px;width:100%;box-shadow:0 3px 10px rgba(167,139,250,.3);
+}
+.primary:active{background:var(--accent2)}
+.ghost{background:transparent;color:var(--muted);border:1px solid var(--line);padding:13px;width:100%;font-weight:600}
+.stack{display:flex;flex-direction:column;gap:10px}
+.sechead{font-size:12px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:1px;margin:4px 0 -6px 2px}
+
+/* Modal */
+.modal-bg{
+  position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:100;
+  display:flex;align-items:flex-end;justify-content:center;
+  opacity:0;pointer-events:none;transition:opacity .2s;
+}
+.modal-bg.open{opacity:1;pointer-events:auto}
+.modal{
+  background:var(--panel);width:100%;max-width:600px;border-radius:18px 18px 0 0;
+  padding:18px 16px calc(18px + env(safe-area-inset-bottom));
+  transform:translateY(100%);transition:transform .25s cubic-bezier(.2,.8,.2,1);
+  max-height:90vh;overflow-y:auto;
+}
+.modal-bg.open .modal{transform:translateY(0)}
+.modal h2{margin:0 0 4px;font-size:19px}
+.modal .sub{color:var(--muted);font-size:14px;margin:0 0 16px}
+input[type=text],input[type=number]{
+  width:100%;background:var(--bg);border:1px solid var(--line);border-radius:10px;
+  color:var(--txt);padding:13px;font-size:16px;font-family:inherit;
+}
+input:focus{outline:none;border-color:var(--accent)}
+.erow{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:10px}
+.erow .top{display:flex;align-items:center;gap:10px}
+.erow .nm{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.erow .nm span{display:block;font-size:11.5px;color:var(--muted);font-weight:600}
+.erow input[type=number]{width:96px;text-align:center;font-size:18px;font-weight:700;flex:none}
+.mt{display:flex;gap:6px;margin-top:9px}
+.mt button{flex:1;padding:9px;background:var(--panel2);border:1px solid var(--line);color:var(--muted);font-weight:700;font-size:13px}
+.mt button.on{background:var(--good);color:#052e16;border-color:var(--good)}
+.mt button.on.no{background:var(--bad);color:#450a0a;border-color:var(--bad)}
+.pname-row{display:flex;gap:8px;margin-bottom:10px;align-items:center}
+.pname-row input{flex:1}
+.pname-row .del{background:var(--panel2);color:var(--bad);border:1px solid var(--line);padding:12px 14px;border-radius:10px;font-weight:700}
+.modal-actions{display:flex;flex-direction:column;gap:10px;margin-top:8px}
+.hint{font-size:12px;color:var(--muted);margin:-2px 0 12px}
+.phaselist{font-size:13.5px;line-height:1.7}
+.phaselist div{display:flex;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}
+.phaselist b{color:var(--accent);flex:none;width:22px}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1><span class="dot">&#9733;</span> Phase 10 Score</h1>
+    <div class="hbtns">
+      <button class="icon-btn" id="btnPhases">Phases</button>
+      <button class="icon-btn" id="btnPlayers">Players</button>
+      <button class="icon-btn" id="btnNew">New</button>
+    </div>
+  </header>
+  <main id="main"></main>
+</div>
+
+<div class="modal-bg" id="playersModal">
+  <div class="modal">
+    <h2>Players</h2>
+    <p class="sub">Add 2 to 6 players. Names save automatically.</p>
+    <div id="pnameList"></div>
+    <button class="ghost" id="addPlayer" style="margin-bottom:14px">+ Add player</button>
+    <div class="modal-actions">
+      <button class="primary" id="savePlayers">Done</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="phasesModal">
+  <div class="modal">
+    <h2>The 10 Phases</h2>
+    <p class="sub">Standard Phase 10 rules.</p>
+    <div class="phaselist" id="phaseListBody"></div>
+    <div class="modal-actions">
+      <button class="primary" id="closePhases">Close</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="scoreModal">
+  <div class="modal">
+    <h2 id="scoreTitle">Enter Hand</h2>
+    <p class="sub" id="scoreSub"></p>
+    <div id="scoreRows"></div>
+    <p class="hint">Tap Made / Missed for each player, then enter points left in hand. Player who went out scores 0.</p>
+    <div class="modal-actions">
+      <button class="primary" id="saveScores">Save Hand</button>
+      <button class="ghost" id="cancelScores">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="confirmModal">
+  <div class="modal">
+    <h2 id="confirmTitle">Are you sure?</h2>
+    <p class="sub" id="confirmMsg"></p>
+    <div class="modal-actions">
+      <button class="primary" id="confirmYes">Yes</button>
+      <button class="ghost" id="confirmNo">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const PHASES = [
+  "2 sets of 3",
+  "1 set of 3 + 1 run of 4",
+  "1 set of 4 + 1 run of 4",
+  "1 run of 7",
+  "1 run of 8",
+  "1 run of 9",
+  "2 sets of 4",
+  "7 cards of one color",
+  "1 set of 5 + 1 set of 2",
+  "1 set of 5 + 1 set of 3"
+];
+const SHORT = ["2x set 3","set 3 + run 4","set 4 + run 4","run 7","run 8","run 9","2x set 4","7 one color","set 5 + set 2","set 5 + set 3"];
+const KEY = "phase10-score-v1";
+const $ = s => document.querySelector(s);
+
+let state = load();
+
+function blankState(names){
+  return {
+    players: (names && names.length ? names : ["Player 1","Player 2"]).map(n=>({name:n})),
+    hands: [], // each: {entries:[{made:bool, pts:int}]}
+    createdAt: Date.now()
+  };
+}
+function load(){
+  try{
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if(s && s.players && s.hands) return s;
+  }catch(e){}
+  return blankState();
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); }
+
+function totals(){
+  return state.players.map((_,pi)=>
+    state.hands.reduce((sum,h)=> sum + ((h.entries[pi]||{}).pts||0), 0)
+  );
+}
+// phase index each player is currently ON (0-based). 10 = finished all phases.
+function phaseIdx(){
+  return state.players.map((_,pi)=>
+    state.hands.reduce((n,h)=> n + (((h.entries[pi]||{}).made) ? 1 : 0), 0)
+  );
+}
+function winnerIdx(){
+  const ph = phaseIdx(), t = totals();
+  const done = [];
+  ph.forEach((p,i)=>{ if(p>=10) done.push(i); });
+  if(!done.length) return -1;
+  let best = done[0];
+  done.forEach(i=>{ if(t[i] < t[best]) best = i; });
+  return best;
+}
+function isComplete(){ return winnerIdx() >= 0; }
+
+/* ---------- Render ---------- */
+function render(){
+  const main = $("#main");
+  const t = totals(), ph = phaseIdx();
+  const hn = state.hands.length;
+  const win = winnerIdx();
+  const complete = win >= 0;
+
+  let html = "";
+
+  if(complete){
+    html += `<div class="round-banner" style="background:linear-gradient(135deg,#f59e0b,#ef4444)">
+      <div class="rnum">Game Over</div>
+      <div class="rcontract">&#127942; ${escapeHtml(state.players[win].name)} wins &middot; ${t[win]} pts</div>
+    </div>`;
+  } else {
+    html += `<div class="round-banner">
+      <div class="rnum">Hand ${hn+1}</div>
+      <div class="rcontract">Everyone plays their own phase</div>
+    </div>`;
+  }
+
+  // Player standing cards, sorted by phase desc then points asc
+  const order = state.players.map((p,i)=>i).sort((a,b)=>{
+    if(ph[b]!==ph[a]) return ph[b]-ph[a];
+    return t[a]-t[b];
+  });
+  html += `<div class="pcards">`;
+  order.forEach((pi,rank)=>{
+    const p = state.players[pi];
+    const finished = ph[pi] >= 10;
+    const lead = (rank===0);
+    html += `<div class="pcard ${lead?'lead':''}">
+      <div class="rank">${rank+1}</div>
+      <div class="info">
+        <div class="nm">${escapeHtml(p.name)}</div>
+        <div class="ph">${finished
+          ? `<span class="badge done">DONE</span>All phases complete`
+          : `<span class="badge">P${ph[pi]+1}</span>${escapeHtml(PHASES[ph[pi]])}`}</div>
+      </div>
+      <div class="pts">${t[pi]}<small>PTS</small></div>
+    </div>`;
+  });
+  html += `</div>`;
+
+  // History
+  if(hn>0){
+    const pc = state.players.length;
+    html += `<div class="sechead">Hand history</div>`;
+    html += `<div class="board"><table class="${pc>=6?'p6':(pc===5?'p5':'')}">
+      <thead><tr><th class="rlabel">Hand</th>`;
+    state.players.forEach(p=>{
+      html += `<th class="pname">${escapeHtml(p.name)}</th>`;
+    });
+    html += `</tr></thead><tbody>`;
+    state.hands.forEach((h,hi)=>{
+      html += `<tr><td class="rlabel">${hi+1}</td>`;
+      state.players.forEach((p,pi)=>{
+        const e = h.entries[pi]||{made:false,pts:0};
+        html += `<td>${e.pts}<span class="mk ${e.made?'y':'n'}">${e.made?'MADE':'MISS'}</span></td>`;
+      });
+      html += `</tr>`;
+    });
+    html += `</tbody></table></div>`;
+  }
+
+  html += `<div class="stack">`;
+  if(!complete){
+    html += `<button class="primary" id="enterHand">Enter Hand ${hn+1}</button>`;
+  }
+  if(hn>0){
+    html += `<button class="ghost" id="undoHand">Undo Last Hand</button>`;
+  }
+  html += `</div>`;
+
+  main.innerHTML = html;
+
+  if($("#enterHand")) $("#enterHand").onclick = openScoreModal;
+  if($("#undoHand")) $("#undoHand").onclick = undoHand;
+}
+
+function escapeHtml(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ---------- Score modal ---------- */
+let pending = [];
+function openScoreModal(){
+  const hn = state.hands.length, ph = phaseIdx();
+  $("#scoreTitle").textContent = `Hand ${hn+1}`;
+  $("#scoreSub").textContent = `Record who completed their phase and points left in hand.`;
+  pending = state.players.map(()=>({made:null, pts:""}));
+  const rows = $("#scoreRows");
+  rows.innerHTML = state.players.map((p,pi)=>{
+    const fin = ph[pi]>=10;
+    return `<div class="erow" data-pi="${pi}">
+      <div class="top">
+        <div class="nm">${escapeHtml(p.name)}<span>${fin?'All phases complete':'Phase '+(ph[pi]+1)+': '+escapeHtml(PHASES[ph[pi]])}</span></div>
+        <input type="number" inputmode="numeric" pattern="[0-9]*" min="0" data-pi="${pi}" placeholder="0">
+      </div>
+      ${fin?'':`<div class="mt">
+        <button type="button" data-made="1" data-pi="${pi}">Made phase</button>
+        <button type="button" data-made="0" data-pi="${pi}">Missed</button>
+      </div>`}
+    </div>`;
+  }).join("");
+  rows.querySelectorAll("[data-made]").forEach(b=>{
+    b.onclick = ()=>{
+      const pi = +b.dataset.pi, made = b.dataset.made==="1";
+      pending[pi].made = made;
+      rows.querySelectorAll(`[data-made][data-pi="${pi}"]`).forEach(x=>{
+        x.classList.remove("on","no");
+      });
+      b.classList.add("on");
+      if(!made) b.classList.add("no");
+      const err = $("#scoreErr"); if(err) err.remove();
+    };
+  });
+  openModal("#scoreModal");
+  setTimeout(()=>{ const f=rows.querySelector("input"); if(f) f.focus(); },260);
+}
+$("#saveScores").onclick = ()=>{
+  const ph = phaseIdx();
+  const rows = $("#scoreRows");
+  const missing = state.players.some((p,pi)=> ph[pi]<10 && pending[pi].made===null);
+  if(missing){
+    let err = $("#scoreErr");
+    if(!err){
+      err = document.createElement("p");
+      err.id = "scoreErr";
+      err.style.cssText = "color:var(--bad);font-size:13px;font-weight:700;margin:0 0 10px";
+      rows.after(err);
+    }
+    err.textContent = "Pick Made or Missed for every player.";
+    return;
+  }
+  const e2 = $("#scoreErr"); if(e2) e2.remove();
+  const entries = state.players.map((p,pi)=>{
+    const inp = rows.querySelector(`input[data-pi="${pi}"]`);
+    const v = parseInt(inp.value,10);
+    return { made: ph[pi]>=10 ? false : !!pending[pi].made, pts: isNaN(v)?0:Math.max(0,v) };
+  });
+  state.hands.push({entries});
+  save(); closeModal("#scoreModal"); render();
+};
+$("#cancelScores").onclick = ()=>closeModal("#scoreModal");
+
+function undoHand(){
+  showConfirm("Undo last hand?", "This removes the most recent hand's scores and phase progress.", ()=>{
+    state.hands.pop(); save(); render();
+  });
+}
+
+/* ---------- Phases modal ---------- */
+$("#btnPhases").onclick = ()=>{
+  $("#phaseListBody").innerHTML = PHASES.map((p,i)=>`<div><b>${i+1}</b><span>${p}</span></div>`).join("");
+  openModal("#phasesModal");
+};
+$("#closePhases").onclick = ()=>closeModal("#phasesModal");
+
+/* ---------- Players modal ---------- */
+function openPlayersModal(){
+  renderPnameList();
+  openModal("#playersModal");
+}
+function renderPnameList(){
+  const list = $("#pnameList");
+  list.innerHTML = state.players.map((p,i)=>
+    `<div class="pname-row">
+      <input type="text" value="${escapeHtml(p.name)}" data-i="${i}" maxlength="16" placeholder="Name">
+      ${state.players.length>2?`<button class="del" data-del="${i}">&times;</button>`:''}
+    </div>`
+  ).join("");
+  list.querySelectorAll("input").forEach(inp=>{
+    inp.oninput = e=>{ state.players[+e.target.dataset.i].name = e.target.value; };
+  });
+  list.querySelectorAll("[data-del]").forEach(b=>{
+    b.onclick = e=>{
+      const i=+e.target.dataset.del;
+      state.players.splice(i,1);
+      state.hands.forEach(h=>h.entries.splice(i,1));
+      renderPnameList();
+    };
+  });
+  $("#addPlayer").style.display = state.players.length>=6?"none":"block";
+}
+$("#addPlayer").onclick = ()=>{
+  if(state.players.length>=6) return;
+  state.players.push({name:""});
+  state.hands.forEach(h=>h.entries.push({made:false,pts:0}));
+  renderPnameList();
+};
+$("#savePlayers").onclick = ()=>{
+  const blank = state.players.some(p=>!p.name.trim());
+  if(blank){
+    let err = $("#pnameErr");
+    if(!err){
+      err = document.createElement("p");
+      err.id = "pnameErr";
+      err.style.cssText = "color:var(--bad);font-size:13px;font-weight:600;margin:-4px 0 10px";
+      $("#pnameList").after(err);
+    }
+    err.textContent = "Every player needs a name.";
+    return;
+  }
+  const e = $("#pnameErr"); if(e) e.remove();
+  state.players.forEach(p=>{ p.name = p.name.trim(); });
+  save(); closeModal("#playersModal"); render();
+};
+
+/* ---------- New game ---------- */
+$("#btnNew").onclick = ()=>{
+  showConfirm("Start new game?", "Clears all hands and phase progress. You'll set player names next.", ()=>{
+    const count = Math.max(2, state.players.length);
+    state = blankState(Array.from({length:count},()=>""));
+    save(); render();
+    openPlayersModal();
+  });
+};
+$("#btnPlayers").onclick = openPlayersModal;
+
+/* ---------- Confirm modal ---------- */
+let confirmCb=null;
+function showConfirm(title,msg,cb){
+  $("#confirmTitle").textContent=title;
+  $("#confirmMsg").textContent=msg;
+  confirmCb=cb; openModal("#confirmModal");
+}
+$("#confirmYes").onclick=()=>{ closeModal("#confirmModal"); if(confirmCb) confirmCb(); };
+$("#confirmNo").onclick=()=>closeModal("#confirmModal");
+
+/* ---------- Modal helpers ---------- */
+function openModal(sel){ $(sel).classList.add("open"); }
+function closeModal(sel){ $(sel).classList.remove("open"); }
+document.querySelectorAll(".modal-bg").forEach(bg=>{
+  bg.addEventListener("click",e=>{ if(e.target===bg) bg.classList.remove("open"); });
+});
+
+render();
+</script>
+</body>
+</html>
